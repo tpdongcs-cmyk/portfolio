@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truong Phu Dong — Systems Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e13;
+    --panel: #10161e;
+    --panel-alt: #0d1319;
+    --border: #1e2833;
+    --border-bright: #2a3746;
+    --text: #dde5ed;
+    --text-dim: #7c8b9a;
+    --text-faint: #4d5a68;
+    --teal: #4fd8c4;
+    --teal-dim: #2b6f66;
+    --amber: #f0a94e;
+    --rose: #e3798a;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before{
+    content:"";
+    position: fixed; inset:0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px;
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+  }
+  a{color:var(--teal); text-decoration:none;}
+  .wrap{max-width: 980px; margin:0 auto; padding: 0 28px; position:relative; z-index:1;}
+
+  /* ---------- HERO ---------- */
+  header.hero{
+    padding: 72px 0 40px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--teal);
+    text-transform: uppercase;
+    display:flex; align-items:center; gap:10px;
+    margin-bottom: 18px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px; height:8px; border-radius:50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;} 50%{opacity:0.35;}
+  }
+  h1.name{
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -0.01em;
+    color: #fff;
+    line-height: 1.05;
+  }
+  .role{
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    font-weight: 500;
+  }
+  .stats{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  .stat{
+    background: var(--panel);
+    padding: 18px 16px;
+  }
+  .stat .num{
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--amber);
+  }
+  .stat .label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    margin-top: 4px;
+  }
+  @media (max-width: 640px){
+    .stats{grid-template-columns: repeat(2,1fr);}
+  }
+
+  /* ---------- TOPOLOGY NAV (signature element) ---------- */
+  nav.topology{
+    position: sticky; top:0; z-index: 20;
+    background: rgba(10,14,19,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topo-track{
+    max-width: 980px; margin: 0 auto;
+    display:flex; align-items:center;
+    padding: 14px 28px;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topo-track::-webkit-scrollbar{display:none;}
+  .topo-node{
+    display:flex; flex-direction:column; align-items:center;
+    gap:6px; flex-shrink:0;
+    padding: 0 18px;
+    position: relative;
+    cursor:pointer;
+  }
+  .topo-node:not(:last-child)::after{
+    content:"";
+    position:absolute; right:-1px; top:6px;
+    width: 36px; height:1px;
+    background: repeating-linear-gradient(90deg, var(--border-bright) 0 4px, transparent 4px 8px);
+  }
+  .topo-dot{
+    width:12px; height:12px; border-radius:50%;
+    background: var(--panel-alt);
+    border: 2px solid var(--border-bright);
+    transition: all .2s;
+  }
+  .topo-node:hover .topo-dot, .topo-node.active .topo-dot{
+    background: var(--teal);
+    border-color: var(--teal);
+    box-shadow: 0 0 10px rgba(79,216,196,0.6);
+  }
+  .topo-label{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+  .topo-node:hover .topo-label, .topo-node.active .topo-label{ color: var(--teal); }
+
+  /* ---------- SECTIONS ---------- */
+  section.company{
+    padding: 64px 0 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .company-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    flex-wrap: wrap; gap: 10px;
+    margin-bottom: 44px;
+  }
+  .company-head h2{
+    font-family: var(--mono);
+    font-size: 28px;
+    color:#fff;
+    font-weight: 700;
+  }
+  .company-head .duration{
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+  }
+  .company-tag{
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* project card */
+  .project{
+    position: relative;
+    padding: 0 0 48px 32px;
+    border-left: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .project:last-child{ border-left: 1px solid transparent; }
+  .project::before{
+    content:"";
+    position:absolute; left:-5px; top: 4px;
+    width:9px; height:9px; border-radius:50%;
+    background: var(--bg);
+    border: 2px solid var(--teal);
+  }
+  .project h3{
+    font-family: var(--mono);
+    font-size: 17px;
+    color: var(--teal);
+    font-weight: 600;
+    margin-bottom: 14px;
+    line-height:1.4;
+  }
+  .block{ margin-bottom: 14px; }
+  .block .tag{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-faint);
+    display:block;
+    margin-bottom: 4px;
+  }
+  .block p, .block ul{
+    color: var(--text);
+    font-size: 15px;
+  }
+  .block ul{ padding-left: 18px; margin-top: 6px;}
+  .block li{ margin-bottom: 6px; }
+  .result .tag{ color: var(--amber); }
+  .result p{ color: #e8dcc8; }
+  strong{ color:#fff; font-weight:600; }
+  .metric{
+    color: var(--amber);
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .diagram-box{
+    margin: 18px 0 20px;
+    border: 1px solid var(--border-bright);
+    background: var(--panel-alt);
+    padding: 14px;
+    overflow-x:auto;
+  }
+  .diagram-box svg{ display:block; margin:0 auto; max-width:100%; height:auto; }
+  .diagram-caption{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-faint);
+    text-align:center;
+    margin-top: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .theme-note{
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--teal-dim);
+    background: rgba(79,216,196,0.06);
+    border: 1px dashed var(--teal-dim);
+    padding: 10px 14px;
+    margin: -20px 0 40px 0;
+  }
+  .theme-note b{ color: var(--teal); }
+
+  footer{
+    padding: 48px 0 80px;
+    text-align:center;
+  }
+  footer p{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 640px){
+    .project{ padding-left: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">system status · career log</div>
+    <h1 class="name">TRUONG PHU DONG</h1>
+    <div class="role">Senior Backend / Platform Software Engineer — distributed systems, 2017–present</div>
+    <div class="stats">
+      <div class="stat"><div class="num">8+</div><div class="label">Years shipping</div></div>
+      <div class="stat"><div class="num">6</div><div class="label">Companies</div></div>
+      <div class="stat"><div class="num">300M</div><div class="label">Peak QPS (TikTok)</div></div>
+      <div class="stat"><div class="num">16</div><div class="label">Projects logged</div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="topology">
+  <div class="topo-track">
+    <div class="topo-node active" onclick="document.getElementById('tiktok').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">TIKTOK</div></div>
+    <div class="topo-node" onclick="document.getElementById('shopee').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">SHOPEE</div></div>
+    <div class="topo-node" onclick="document.getElementById('line').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">LINE</div></div>
+    <div class="topo-node" onclick="document.getElementById('zalora').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">ZALORA</div></div>
+    <div class="topo-node" onclick="document.getElementById('vng').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">VNG</div></div>
+    <div class="topo-node" onclick="document.getElementById('academic').scrollIntoView()"><div class="topo-dot"></div><div class="topo-label">ACADEMIC</div></div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ TIKTOK ============ -->
+<section class="company" id="tiktok">
+  <div class="company-head">
+    <div>
+      <h2>TikTok</h2>
+      <div class="company-tag">Senior Software Engineer — Global User Profile Service</div>
+    </div>
+    <div class="duration">12/2023 — PRESENT</div>
+  </div>
+
+  <!-- 1 -->
+  <div class="project">
+    <h3>1. Global User Profile Service — Multi-Tenancy Architecture</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Transitioning from a single-app to a multi-app model. Different internal apps needed very different isolation guarantees — some required full data isolation, others just needed to extend or override specific fields on top of a shared "main app" record. On top of isolation, client apps also needed very different ways to write data, at very different scales.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p><strong>Config-driven isolation model</strong>, supporting two scenarios side by side:</p>
+      <ul>
+        <li><strong>Full isolation</strong> — a separate table per app.</li>
+        <li><strong>Hybrid isolation</strong> — a sub-field/overlay inside the main app's table. A resolution code path checks the sub-field first and falls back to the main app's data when absent. Onboarding a new app with the same shape of need is a <strong>config change only</strong> — no code rewrite.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker>
+        </defs>
+        <text x="20" y="24" font-family="JetBrains Mono" font-size="11" fill="#7c8b9a">REQUEST: get profile field(app_id, user_id)</text>
+
+        <rect x="20" y="45" width="270" height="150" rx="4" fill="none" stroke="#2a3746"/>
+        <text x="34" y="65" font-family="JetBrains Mono" font-size="11" fill="#f0a94e">HYBRID ISOLATION</text>
+        <rect x="36" y="80" width="240" height="42" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="52" y="106" font-family="JetBrains Mono" font-size="11" fill="#dde5ed">sub-field present?</text>
+        <path d="M156,122 L156,140" stroke="#4fd8c4" stroke-width="1.5" marker-end="url(#arrow1)"/>
+        <rect x="36" y="142" width="112" height="34" rx="3" fill="#0d1319" stroke="#2a3746"/>
+        <text x="46" y="164" font-family="JetBrains Mono" font-size="10" fill="#dde5ed">yes → use it</text>
+        <rect x="164" y="142" width="112" height="34" rx="3" fill="#0d1319" stroke="#2a3746"/>
+        <text x="172" y="164" font-family="JetBrains Mono" font-size="10" fill="#dde5ed">no → fallback</text>
+
+        <rect x="330" y="45" width="290" height="150" rx="4" fill="none" stroke="#2a3746"/>
+        <text x="344" y="65" font-family="JetBrains Mono" font-size="11" fill="#f0a94e">FULL ISOLATION</text>
+        <rect x="346" y="90" width="120" height="80" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="368" y="134" font-family="JetBrains Mono" font-size="10" fill="#dde5ed">app_a</text>
+        <text x="360" y="150" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">table</text>
+        <rect x="486" y="90" width="120" height="80" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="508" y="134" font-family="JetBrains Mono" font-size="10" fill="#dde5ed">app_b</text>
+        <text x="500" y="150" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">table</text>
+
+        <text x="320" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4d5a68">← both models selected purely by dynamic config, same codebase →</text>
+      </svg>
+      <div class="diagram-caption">FIG 1 — isolation strategy resolved at read-time, no per-app code</div>
+    </div>
+
+    <div class="block">
+      <span class="tag">Ingestion at different scales</span>
+      <p>Beyond standard single-record OLTP writes, two additional ingestion paths for clients with different data sources and volumes:</p>
+      <ul>
+        <li><strong>Kafka consumer pipeline</strong> — for clients whose data originates from a Spark offline job, with Redis as source of truth. Supports <span class="metric">millions</span> of user writes/day.</li>
+        <li><strong>HBase bulk-load pipeline</strong> — also fed by Spark offline jobs, bulk-uploading the entire dataset directly into HBase. Supports <span class="metric">billions</span> of user updates.</li>
+      </ul>
+      <p style="margin-top:8px;">Also split out a dedicated <strong>reconciliation pipeline</strong>, an <strong>avatar sync pipeline</strong>, and a <strong>Kafka event bus</strong> broadcasting all data changes across the ecosystem.</p>
+    </div>
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>New apps onboard with the right isolation model via config alone. Tiered ingestion (OLTP → Kafka+Redis → HBase bulk-load) scales from single ad-hoc updates to <span class="metric">billions</span> of records, matched to each client's real data source and volume.</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="project">
+    <h3>2. Cache Storage Layer Improvements</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Local cache hit rate was low (<span class="metric">~10%</span>), driving unnecessary load and latency downstream, with gaps in availability and disaster recovery.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p>Started with traffic analysis, then applied three combined strategies:</p>
+      <ul>
+        <li><strong>Longer TTL + CDC invalidation</strong> — extended TTL and relied on CDC-based broadcast to invalidate entries precisely when source data changed, instead of short "safe" TTLs.</li>
+        <li><strong>Cluster-by-scenario traffic splitting</strong> — separated offline/batch job traffic from real-user traffic, and further clustered real users by region (same-region users tend to access the same regional data).</li>
+        <li><strong>Hot-user pre-loading pipeline</strong> — identified a "hot set" (celebrities, KOLs, trending users over the past week) and pre-loaded them into local cache ahead of demand.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker></defs>
+        <rect x="16" y="20" width="130" height="50" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="30" y="49" font-family="JetBrains Mono" font-size="11" fill="#dde5ed">Request</text>
+        <path d="M146,45 L192,45" stroke="#4fd8c4" stroke-width="1.5" marker-end="url(#arrow2)"/>
+
+        <rect x="194" y="10" width="170" height="70" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="206" y="32" font-family="JetBrains Mono" font-size="10" fill="#f0a94e">LOCAL CACHE</text>
+        <text x="206" y="50" font-family="JetBrains Mono" font-size="9.5" fill="#7c8b9a">clustered by region</text>
+        <text x="206" y="65" font-family="JetBrains Mono" font-size="9.5" fill="#7c8b9a">+ hot-user preload</text>
+        <path d="M364,45 L410,45" stroke="#4fd8c4" stroke-width="1.5" marker-end="url(#arrow2)"/>
+        <text x="368" y="38" font-family="JetBrains Mono" font-size="9" fill="#e3798a">miss</text>
+
+        <rect x="412" y="20" width="100" height="50" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="428" y="49" font-family="JetBrains Mono" font-size="11" fill="#dde5ed">DB / KV</text>
+
+        <path d="M280,80 L280,110" stroke="#f0a94e" stroke-width="1.2" stroke-dasharray="3,3"/>
+        <rect x="150" y="112" width="260" height="30" rx="3" fill="#0d1319" stroke="#f0a94e" stroke-dasharray="3,3"/>
+        <text x="164" y="132" font-family="JetBrains Mono" font-size="9.5" fill="#f0a94e">CDC broadcast → invalidate on change</text>
+
+        <rect x="30" y="112" width="100" height="30" rx="3" fill="#0d1319" stroke="#2a3746"/>
+        <text x="42" y="132" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">offline jobs</text>
+        <text x="42" y="155" font-family="JetBrains Mono" font-size="9" fill="#4d5a68">(separate cluster)</text>
+      </svg>
+      <div class="diagram-caption">FIG 2 — traffic-aware clustering + CDC-driven long TTL</div>
+    </div>
+
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Local cache hit rate improved from <span class="metric">~10% → ~40%</span>, driven by data analysis rather than blanket tuning.</p>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="project">
+    <h3>3. High-Precision Distributed Rate Limiting</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Needed precise rate limiting across hundreds of upstream services at billions of KPS — but hitting Redis per-request, per-instance, would be far too costly and slow as instance count grows.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p>Token bucket with a <strong>predictive local pre-fetch layer</strong>. Each instance keeps a local counter of tokens fetched vs. tokens consumed in the current 1-second window, and predicts/pre-fetches a batch for the next window instead of calling Redis per request.</p>
+      <ul>
+        <li>Batch exhausted <em>before</em> the window ends → fetch more immediately, and raise the predicted amount for future windows (bounded by a threshold).</li>
+        <li>Batch not fully consumed <em>within</em> the window → lower the predicted amount for future windows.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker></defs>
+        <rect x="30" y="30" width="160" height="60" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="46" y="55" font-family="JetBrains Mono" font-size="10.5" fill="#dde5ed">Instance local</text>
+        <text x="46" y="72" font-family="JetBrains Mono" font-size="10.5" fill="#dde5ed">counter (used/fetched)</text>
+
+        <path d="M190,45 L250,45" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow3)"/>
+        <text x="192" y="38" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">predict &amp; fetch batch</text>
+        <rect x="252" y="20" width="140" height="50" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="270" y="49" font-family="JetBrains Mono" font-size="11" fill="#dde5ed">Redis (N/sec)</text>
+
+        <path d="M110,90 L110,120" stroke="#f0a94e" stroke-width="1.2" marker-end="url(#arrow3)"/>
+        <rect x="20" y="122" width="180" height="46" rx="3" fill="#0d1319" stroke="#f0a94e"/>
+        <text x="32" y="140" font-family="JetBrains Mono" font-size="9.5" fill="#f0a94e">exhausted early → ↑ predict</text>
+        <text x="32" y="156" font-family="JetBrains Mono" font-size="9.5" fill="#f0a94e">under-used → ↓ predict</text>
+        <path d="M200,145 L246,90" stroke="#f0a94e" stroke-width="1.2" stroke-dasharray="3,3" marker-end="url(#arrow3)"/>
+        <text x="204" y="110" font-family="JetBrains Mono" font-size="9" fill="#4d5a68">feedback loop</text>
+
+        <rect x="430" y="30" width="180" height="120" rx="3" fill="none" stroke="#2a3746"/>
+        <text x="444" y="50" font-family="JetBrains Mono" font-size="10" fill="#f0a94e">STEADY STATE</text>
+        <text x="444" y="78" font-family="JetBrains Mono" font-size="20" font-weight="700" fill="#4fd8c4">N req/sec</text>
+        <text x="444" y="98" font-family="JetBrains Mono" font-size="9.5" fill="#7c8b9a">to Redis, N = instances</text>
+        <text x="444" y="120" font-family="JetBrains Mono" font-size="9.5" fill="#7c8b9a">independent of actual</text>
+        <text x="444" y="134" font-family="JetBrains Mono" font-size="9.5" fill="#7c8b9a">traffic volume limited</text>
+      </svg>
+      <div class="diagram-caption">FIG 3 — self-correcting predictive fetch converges to N requests/sec</div>
+    </div>
+
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Collapsed <span class="metric">50 Redis instances → effectively 1 instance's worth of calls</span>. <span class="metric">&gt;99.9%</span> precision at billions of KPS, with minimal CPU/memory overhead.</p>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="project">
+    <h3>4. Golang → Rust Migration</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Two compounding costs in the Go service: <strong>heavy JSON/Protobuf encode-decode</strong> between local cache and object form (objects couldn't be stored natively in cache, since scanning large in-memory maps causes severe GC overhead — a classic GC-language problem), plus <strong>GC overhead</strong> itself. A self-managed-memory language (C/C++/Rust) would remove both, but has a steep learning curve for a Go-fluent team.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution — drove PoC through to production</span>
+      <ul>
+        <li><strong>Validation</strong> — learned Rust personally first; verified the CPU/memory savings theory held in practice; assessed team learning curve; tested whether LLMs could actually translate a real production codebase.</li>
+        <li><strong>Dependency readiness</strong> — audited Redis/RDS/HBase clients, configs, etc. for Rust support; built workarounds or partnered with owning teams where gaps existed.</li>
+        <li><strong>Split-track migration</strong> — repo divided into an <strong>LLM-translatable track</strong> (business logic, data transforms, common clients, configs) and a <strong>full manual-refactor track</strong> (too complex / too idiom-different to auto-translate safely).</li>
+        <li><strong>Team enablement</strong> — built the Rust skeleton, split and assigned tasks, and designed a repeatable <strong>LLM-assisted translation workflow</strong> for the team to follow.</li>
+        <li><strong>Correctness</strong> — built diff/parity testing tooling to validate translated code against the original Go service.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker></defs>
+        <rect x="20" y="20" width="140" height="120" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="32" y="42" font-family="JetBrains Mono" font-size="10" fill="#7c8b9a">Go repo</text>
+        <rect x="34" y="55" width="112" height="34" rx="2" fill="#0d1319" stroke="#4fd8c4"/>
+        <text x="40" y="76" font-family="JetBrains Mono" font-size="9" fill="#dde5ed">LLM-translatable</text>
+        <rect x="34" y="97" width="112" height="34" rx="2" fill="#0d1319" stroke="#f0a94e"/>
+        <text x="44" y="118" font-family="JetBrains Mono" font-size="9" fill="#dde5ed">manual refactor</text>
+
+        <path d="M160,72 L260,72" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow4)"/>
+        <path d="M160,114 L260,114" stroke="#f0a94e" stroke-width="1.4" marker-end="url(#arrow4)"/>
+
+        <rect x="262" y="55" width="120" height="80" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="274" y="78" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">merge into</text>
+        <text x="274" y="94" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">Rust skeleton</text>
+
+        <path d="M382,95 L432,95" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow4)"/>
+        <rect x="434" y="55" width="120" height="80" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="446" y="78" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">diff / parity</text>
+        <text x="446" y="94" font-family="JetBrains Mono" font-size="9.5" fill="#4fd8c4" font-weight="700">0% diff</text>
+
+        <path d="M494,135 L494,155" stroke="#4fd8c4" stroke-width="1.2" marker-end="url(#arrow4)"/>
+        <text x="440" y="168" font-family="JetBrains Mono" font-size="9.5" fill="#f0a94e">→ prod, -40% CPU</text>
+      </svg>
+      <div class="diagram-caption">FIG 4 — split-track LLM migration with parity gate before prod</div>
+    </div>
+
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p><span class="metric">100% logic parity (0% diff)</span>, <span class="metric">~40%</span> CPU/resource reduction, memory safety gained — plus a reusable LLM-assisted migration methodology for the org.</p>
+    </div>
+  </div>
+
+  <!-- 5a -->
+  <div class="project">
+    <h3>5a. AI Agent for On-Call Support</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Frequent on-call questions from other TikTok teams — integration help, platform usage, feature FAQs, service health checks — consumed significant engineer time on repetitive questions.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p>Multi-agent system orchestrated via <strong>LangGraph</strong>:</p>
+      <ul>
+        <li><strong>Docs research agent</strong> — indexed all team docs from TikTok's Lark Docs (via Lark MCP), summarized per-document.</li>
+        <li><strong>Live metrics agent</strong> — prompted with general SRE metrics plus team-specific metrics/meaning, queries live dashboards to assess stability on demand.</li>
+        <li><strong>Historical Q&amp;A agent (RAG)</strong> — indexed past on-call chat history as a knowledge base of real human answers.</li>
+        <li><strong>Orchestrator agent</strong> — routes questions to the right specialist(s) and synthesizes the response.</li>
+      </ul>
+    </div>
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Automated a meaningful share of first-line on-call triage, reducing repetitive interruptions for the team.</p>
+    </div>
+  </div>
+
+  <!-- 5b -->
+  <div class="project">
+    <h3>5b. AI Agent for Bidirectional Go ⟷ Rust Translation</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>During the Rust migration's grey-scale rollout (see #4), Go and Rust versions ran in parallel — Go as instant fallback. Every merged change in either language had to be manually re-implemented in the other, doubling ongoing work and risking drift.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p>Built an AI agent that automatically translates incoming MRs in either direction — Go→Rust or Rust→Go — keeping both codebases in sync without manual hand-porting.</p>
+    </div>
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Reduced dual-language maintenance burden during grey-scale, while preserving safe, fast fallback capability.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHOPEE ============ -->
+<section class="company" id="shopee">
+  <div class="company-head">
+    <div>
+      <h2>Shopee</h2>
+      <div class="company-tag">Senior Software Engineer — Ads Search Platform</div>
+    </div>
+    <div class="duration">05/2020 — 12/2023</div>
+  </div>
+  <div class="theme-note">Recurring theme across #1, #7, #10: <b>config-driven platforms</b> that let other teams self-serve without touching core service code.</div>
+
+  <!-- 6 -->
+  <div class="project">
+    <h3>6. Ads Search Platform</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Retrieve the right candidate ads from a massive inventory and rank them fast enough to serve as Shopee's primary ads surface.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <ul>
+        <li><strong>Candidate generation</strong> — term match (user-defined + auto-generated keywords), vector KNN (semantic), and offline pre-computed match for hot queries — run in parallel.</li>
+        <li><strong>Filtering</strong> — intention filters, ads eligibility filters (status, expiration, budget).</li>
+        <li><strong>Two-stage ML ranking</strong> — relevance model filters low-relevance ads, then a predicted-CTR model ranks and returns the top results.</li>
+        <li><strong>ES → Vespa migration</strong> — moved to a self-managed Vespa cluster for custom tuning; ES's open-distro KNN plugin couldn't pre-filter before vector search at the time, Vespa could — making KNN significantly faster.</li>
+      </ul>
+    </div>
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Primary revenue-driving surface for Shopee Ads; contributed to <span class="metric">~1.5%</span> CTR lift per model / <span class="metric">+19%</span> ads revenue.</p>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="project">
+    <h3>7. Feature Platform</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Ranking scored thousands of candidates per request across thousands of features. Response quality depended heavily on feature-fetch speed — and every new model version required ML engineers to build pipelines, sync to Redis, and modify the ranking service's Go code directly, high-friction for engineers without backend experience.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <ul>
+        <li><strong>ML engineer side</strong> — prepare an Airflow task, sink feature data to a Kafka topic tagged with the feature name. No backend code changes.</li>
+        <li><strong>Platform core</strong> — manages feature metadata (source, version, sync status, model↔feature mapping) and the Redis clusters backing each feature set.</li>
+        <li><strong>Feature-fetch SDK</strong> — reads platform metadata (dynamically changeable at runtime, no redeploy) to know what to fetch and from where; implements custom service-discovery-based sharding so requests routed to the same cluster share overlapping feature needs, boosting local cache hit rate.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker></defs>
+        <rect x="16" y="60" width="100" height="46" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="26" y="88" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">ML engineer</text>
+        <path d="M116,83 L154,83" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow5)"/>
+        <rect x="156" y="60" width="90" height="46" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="168" y="88" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">Airflow</text>
+        <path d="M246,83 L284,83" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow5)"/>
+        <rect x="286" y="60" width="90" height="46" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="296" y="88" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">Kafka topic</text>
+        <path d="M376,83 L414,83" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow5)"/>
+
+        <rect x="416" y="20" width="200" height="130" rx="3" fill="none" stroke="#4fd8c4"/>
+        <text x="428" y="40" font-family="JetBrains Mono" font-size="10" fill="#f0a94e">FEATURE PLATFORM</text>
+        <text x="428" y="60" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">metadata registry</text>
+        <text x="428" y="76" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">model ↔ feature map</text>
+        <text x="428" y="92" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">Redis clusters</text>
+        <path d="M516,150 L516,168" stroke="#4fd8c4" stroke-width="1.2" marker-end="url(#arrow5)"/>
+        <text x="420" y="185" font-family="JetBrains Mono" font-size="9" fill="#dde5ed">→ fetch SDK → ranking svc</text>
+      </svg>
+      <div class="diagram-caption">FIG 5 — self-serve pipeline, config-driven fetch at 200K QPS</div>
+    </div>
+
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p><span class="metric">200K QPS</span> peak at single-digit ms latency. Fully decoupled feature iteration from the ranking service's release cycle.</p>
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="project">
+    <h3>8. Sharding System</h3>
+    <div class="block">
+      <span class="tag">Summary</span>
+      <p>Built the sharding layer underpinning the ML experimentation infrastructure (feeding into the Feature Platform and A/B testing platform), enabling the ranking and feature-serving systems to scale horizontally as candidate volume and feature count grew.</p>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="project">
+    <h3>9. Regression Testing Framework</h3>
+    <div class="block">
+      <span class="tag">Summary</span>
+      <p>Built a regression testing framework letting PMs and algo engineers validate ranking/model changes safely before rollout — part of the same ML experimentation infrastructure suite as the sharding system and A/B testing platform below.</p>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="project">
+    <h3>10. A/B Testing Framework — Overlapping, Multi-Layer Experimentation</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>ML and product teams needed to run many simultaneous, independent experiments on the same traffic, without interference, and with a rigorous way to measure the winner.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution — inspired by Google's overlapping experiment infrastructure</span>
+      <ul>
+        <li><strong>Layers</strong> for orthogonal experiments — unrelated experiments run concurrently on the same users with no collision.</li>
+        <li><strong>Deterministic in-memory assignment</strong> — <code>MurmurHash3(UserID + LayerID) % 100</code>, so a user always lands in the same variant for a given layer, no stateful lookup needed.</li>
+        <li><strong>Compact context signature</strong> — evaluation result encoded as a bitmask/compressed string, propagated downstream so every service applies the same experiment state consistently.</li>
+        <li><strong>Full telemetry loop</strong> — impression events at serve time, click events joined by RequestID, aggregated in ClickHouse into CTR per variant, with a <strong>two-proportion Z-test</strong> for statistical significance (p &lt; 0.05).</li>
+        <li><strong>Config-driven admin control</strong> — traffic splits and variants configured live, no code change.</li>
+      </ul>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="arrow6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#4fd8c4"/></marker></defs>
+        <rect x="16" y="70" width="90" height="40" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="30" y="95" font-family="JetBrains Mono" font-size="10" fill="#dde5ed">Request</text>
+        <path d="M106,90 L140,90" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow6)"/>
+
+        <rect x="142" y="20" width="150" height="50" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="154" y="42" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">Layer 1: model_version</text>
+        <text x="154" y="58" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">hash(uid+layer)%100</text>
+
+        <rect x="142" y="112" width="150" height="50" rx="3" fill="#10161e" stroke="#4fd8c4"/>
+        <text x="154" y="134" font-family="JetBrains Mono" font-size="9.5" fill="#dde5ed">Layer 2: ui_param</text>
+        <text x="154" y="150" font-family="JetBrains Mono" font-size="9" fill="#7c8b9a">independent split</text>
+
+        <path d="M292,45 L340,90" stroke="#4fd8c4" stroke-width="1.2" marker-end="url(#arrow6)"/>
+        <path d="M292,137 L340,90" stroke="#4fd8c4" stroke-width="1.2" marker-end="url(#arrow6)"/>
+        <rect x="342" y="65" width="130" height="50" rx="3" fill="#0d1319" stroke="#f0a94e"/>
+        <text x="352" y="87" font-family="JetBrains Mono" font-size="9.5" fill="#f0a94e">context signature</text>
+        <text x="352" y="103" font-family="JetBrains Mono" font-size="8.5" fill="#7c8b9a">(propagated downstream)</text>
+
+        <path d="M472,90 L510,90" stroke="#4fd8c4" stroke-width="1.4" marker-end="url(#arrow6)"/>
+        <rect x="512" y="65" width="112" height="50" rx="3" fill="#10161e" stroke="#2a3746"/>
+        <text x="522" y="85" font-family="JetBrains Mono" font-size="9" fill="#dde5ed">impressions</text>
+        <text x="522" y="101" font-family="JetBrains Mono" font-size="9" fill="#dde5ed">+ clicks → CH</text>
+      </svg>
+      <div class="diagram-caption">FIG 6 — orthogonal layers, deterministic hash assignment, Z-test on CTR</div>
+    </div>
+
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Enabled many concurrent, statistically rigorous experiments without interference, directly supporting the <span class="metric">~1.5%</span> CTR lift / <span class="metric">+19%</span> revenue outcomes, with guaranteed statistical validity rather than noise.</p>
+    </div>
+  </div>
+
+  <div class="project" style="border-left:1px solid transparent;">
+    <p style="font-size:14px; color:var(--text-dim);">Also: <strong>Lead On-Call / Technical PIC</strong> for core ads services during 11.11 / 12.12 mega-campaigns, maintaining 100% uptime under peak traffic. <strong>Tech Lead</strong> of multiple projects end-to-end, mentoring 2 junior engineers, and driving cross-functional alignment with ML engineers.</p>
+  </div>
+</section>
+
+<!-- ============ LINE ============ -->
+<section class="company" id="line">
+  <div class="company-head">
+    <div>
+      <h2>Line</h2>
+      <div class="company-tag">Software Engineer — LINE ecosystem, Korea/Japan</div>
+    </div>
+    <div class="duration">09/2019 — 05/2020</div>
+  </div>
+  <div class="project">
+    <h3>11. LINE Ecosystem Microservices</h3>
+    <div class="block">
+      <p>Designed, built, and maintained microservices (Java, Spring Boot, MongoDB, Elasticsearch) across Doctor Appointment Booking, App Content Management, and Restaurant Discovery for LINE's chat platform in Korea/Japan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ZALORA ============ -->
+<section class="company" id="zalora">
+  <div class="company-head">
+    <div>
+      <h2>Zalora</h2>
+      <div class="company-tag">Software Engineer — Warehouse & Procurement Systems</div>
+    </div>
+    <div class="duration">06/2018 — 09/2019</div>
+  </div>
+  <div class="project">
+    <h3>12. Warehouse / Procurement Systems + SAP Integration</h3>
+    <div class="block"><span class="tag">Problem</span><p>Needed core warehouse and procurement systems with seamless SAP synchronization for inventory, SKU data, and financial tracking.</p></div>
+    <div class="block"><span class="tag">Solution</span><p>Architected and developed the systems using PHP and PostgreSQL; deployed via Docker, Jenkins CI/CD, and AWS (ECS, S3, SQS, CloudWatch, ELB).</p></div>
+    <div class="block result"><span class="tag">Result</span><p>Reliable sync between internal systems and SAP for inventory and financial accuracy.</p></div>
+  </div>
+</section>
+
+<!-- ============ VNG ============ -->
+<section class="company" id="vng">
+  <div class="company-head">
+    <div>
+      <h2>VNG</h2>
+      <div class="company-tag">Junior Software Engineer — Zalo social platform</div>
+    </div>
+    <div class="duration">06/2017 — 06/2018</div>
+  </div>
+  <div class="project">
+    <h3>13. Zalo Social Network Features</h3>
+    <div class="block"><p>Developed and maintained social features (post status, like, share, comment) for Zalo — Vietnam's most popular chat app, 100M users. Java-based.</p></div>
+  </div>
+  <div class="project">
+    <h3>14. Nearby People / Group Creation</h3>
+    <div class="block"><p>Built location-based (GPS) group discovery and creation feature for Zalo.</p></div>
+  </div>
+  <div class="project">
+    <h3>15. Tinder-like Mini App within Zalo</h3>
+    <div class="block"><p>Built a matchmaking/dating mini-app inside Zalo (the "finding lovers" feature).</p></div>
+  </div>
+</section>
+
+<!-- ============ ACADEMIC ============ -->
+<section class="company" id="academic" style="border-bottom:none;">
+  <div class="company-head">
+    <div>
+      <h2>Academic</h2>
+      <div class="company-tag">Ho Chi Minh University of Technology — Computer Science</div>
+    </div>
+    <div class="duration">2013 — 2018</div>
+  </div>
+  <div class="project" style="border-left:1px solid transparent;">
+    <h3>16. IoT-Based ECG Monitoring Platform — Real-Time Heart Attack Detection</h3>
+    <div class="block">
+      <span class="tag">Problem</span>
+      <p>Real-time heart attack detection from ECG signals needed a comparative study of deep learning approaches.</p>
+    </div>
+    <div class="block">
+      <span class="tag">Solution</span>
+      <p>Built an IoT-based ECG monitoring platform; compared LSTM, CNN, and other deep learning architectures for real-time detection.</p>
+    </div>
+    <div class="block result">
+      <span class="tag">Result</span>
+      <p>Bachelor thesis, <span class="metric">GPA 8.06/10</span> (Excellent rank), Talented Program (top 10% university entrance rank).</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>TRUONG PHU DONG · SYSTEMS LOG · LAST COMPILED 2026-07-20</p>
+</footer>
+
+<script>
+  const nodes = document.querySelectorAll('.topo-node');
+  const sections = [...document.querySelectorAll('section.company')];
+  function setActive(id){
+    nodes.forEach(n => n.classList.toggle('active', n.querySelector('.topo-label').textContent.toLowerCase() === id));
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) setActive(e.target.id); });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
